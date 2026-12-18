@@ -1,0 +1,5 @@
+[webservers]
+web01 ansible_host=192.168.213.31
+
+[all:vars]
+ansible_user=admin

@@ -1,0 +1,2 @@
+# Managed by Ansible - AURORA sudo_admin
+admin ALL=(ALL) NOPASSWD: ALL

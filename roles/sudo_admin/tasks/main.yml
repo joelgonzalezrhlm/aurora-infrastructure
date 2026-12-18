@@ -1,0 +1,46 @@
+---
+- name: Validate sudoers username
+  ansible.builtin.assert:
+    that:
+      - sudoers_admin_user is string
+      - sudoers_admin_user is match('^[a-z_][a-z0-9_-]*\Z')
+      - sudoers_admin_user != 'root'
+    fail_msg: "Invalid sudoers username"
+    quiet: true
+
+- name: Ensure the target user exists
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ sudoers_admin_user }}"
+
+- name: Validate current sudoers configuration
+  ansible.builtin.command: /usr/sbin/visudo -c
+  changed_when: false
+  check_mode: false
+
+- name: Configure passwordless sudo
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "/etc/sudoers.d/{{ sudoers_admin_user }}"
+    owner: root
+    group: root
+    mode: '0440'
+    backup: true
+    validate: '/usr/sbin/visudo -cf %s'
+  register: sudoers_config
+
+- name: Validate final sudoers configuration
+  ansible.builtin.command: /usr/sbin/visudo -c
+  changed_when: false
+  when:
+    - sudoers_config is changed
+    - not ansible_check_mode
+
+- name: Verify passwordless privilege escalation
+  ansible.builtin.command: >-
+    /usr/sbin/runuser -u {{ sudoers_admin_user }} --
+    /usr/bin/sudo -kn /usr/bin/id -u
+  register: sudo_check
+  changed_when: false
+  failed_when: sudo_check.rc != 0 or sudo_check.stdout != '0'
+  when: not ansible_check_mode
