@@ -1,0 +1,113 @@
+---
+- name: Check RHEL lab prerequisites
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.os_family == 'RedHat'
+      - ansible_facts.selinux.mode | default('') == 'enforcing'
+      - apache_firewall_zone | length > 0
+      - apache_port | int == 80
+      - apache_firewall_service == 'http'
+      - apache_document_root is match('^/var/www/[a-zA-Z0-9_-]+\Z')
+    fail_msg: >-
+      Check SELinux enforcing, apache_firewall_zone,
+      HTTP on port 80 and a document root directly under /var/www.
+
+- name: Check active zones without changing firewalld
+  ansible.builtin.command: firewall-cmd --get-active-zones
+  register: apache_zones
+  changed_when: false
+  check_mode: false
+
+- name: Require an active zone
+  ansible.builtin.assert:
+    that:
+      - >-
+        apache_firewall_zone in
+        (apache_zones.stdout_lines |
+        select('match', '^\S') |
+        map('split') |
+        map('first') |
+        list)
+    fail_msg: "Check firewall-cmd --get-active-zones on this host."
+
+- name: Install Apache and firewalld Python bindings
+  ansible.builtin.dnf:
+    name:
+      - "{{ apache_package }}"
+      - python3-firewall
+    state: present
+
+- name: Create the document root
+  ansible.builtin.file:
+    path: "{{ apache_document_root }}"
+    state: directory
+    owner: "{{ apache_owner }}"
+    group: "{{ apache_group }}"
+    mode: "{{ apache_directory_mode }}"
+    setype: "{{ apache_selinux_type }}"
+
+- name: Publish the status page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ apache_document_root }}/index.html"
+    owner: "{{ apache_owner }}"
+    group: "{{ apache_group }}"
+    mode: "{{ apache_file_mode }}"
+    setype: "{{ apache_selinux_type }}"
+
+- name: Install the virtual host after checking the candidate
+  ansible.builtin.template:
+    src: virtualhost.conf.j2
+    dest: "{{ apache_vhost_path }}"
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+    validate: "/usr/sbin/httpd -t -c 'Include %s'"
+  notify: Reload Apache
+
+- name: Check the complete configuration before service changes
+  ansible.builtin.command: /usr/sbin/httpd -t
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Enable and start Apache
+  ansible.builtin.systemd_service:
+    name: "{{ apache_service }}"
+    state: started
+    enabled: true
+  when: not ansible_check_mode
+
+- name: Apply pending reloads before testing HTTP
+  ansible.builtin.meta: flush_handlers
+
+- name: Allow HTTP in the selected lab zone
+  ansible.posix.firewalld:
+    zone: "{{ apache_firewall_zone }}"
+    service: "{{ apache_firewall_service }}"
+    state: enabled
+    permanent: true
+    immediate: true
+  when: not ansible_check_mode
+
+- name: Verify the virtual host from the Ansible controller
+  ansible.builtin.uri:
+    url: "http://{{ hostvars[inventory_hostname].ansible_host | default(inventory_hostname) }}:{{ apache_port }}/"
+    headers:
+      Host: "{{ apache_server_name }}"
+    status_code: 200
+    return_content: true
+    use_proxy: false
+    follow_redirects: none
+    timeout: 5
+  delegate_to: localhost
+  become: false
+  register: apache_http
+  retries: 3
+  delay: 2
+  until:
+    - apache_http.status | default(0) == 200
+    - >-
+      ('AURORA | ' ~ inventory_hostname ~ ' | v' ~ apache_app_version)
+      in (apache_http.content | default(''))
+  when: not ansible_check_mode

@@ -1,0 +1,17 @@
+# Managed by Ansible - AURORA
+
+<VirtualHost *:{{ apache_port }}>
+    ServerName {{ apache_server_name }}
+
+    DocumentRoot "{{ apache_document_root }}"
+
+    <Directory "{{ apache_document_root }}">
+        Options None
+        AllowOverride None
+        Require all granted
+        DirectoryIndex index.html
+    </Directory>
+
+    ErrorLog logs/aurora_error.log
+    CustomLog logs/aurora_access.log combined
+</VirtualHost>

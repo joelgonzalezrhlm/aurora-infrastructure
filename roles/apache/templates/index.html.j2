@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>AURORA | {{ inventory_hostname | e }} | v{{ apache_app_version | e }}</title>
+
+    <style>
+        body {
+            margin: 0;
+            background: #0b1c2a;
+            color: #f1faf9;
+            font: 1rem/1.6 system-ui;
+        }
+
+        main {
+            max-width: 42rem;
+            margin: 12vh auto;
+            padding: 2rem;
+        }
+
+        header {
+            color: #74e4c4;
+            letter-spacing: .18em;
+            font-weight: 700;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 8vw, 4rem);
+            margin: .35em 0;
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+        }
+
+        dt, dd {
+            margin: 0;
+            padding: .8rem 0;
+            border-top: 1px solid #335368;
+        }
+
+        dt {
+            color: #a4bfce;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header>
+            AURORA · {{ apache_environment | upper | e }}
+        </header>
+
+        <h1>{{ inventory_hostname | e }}</h1>
+
+        <dl>
+            <dt>Servidor web</dt>
+            <dd>{{ apache_server_name | e }}</dd>
+
+            <dt>Sistema</dt>
+            <dd>
+                {{ ansible_facts.distribution | e }}
+                {{ ansible_facts.distribution_version | e }}
+            </dd>
+
+            <dt>Versión</dt>
+            <dd>v{{ apache_app_version | e }}</dd>
+        </dl>
+    </main>
+</body>
+
+</html>

@@ -1,0 +1,27 @@
+---
+# Apache service configuration
+apache_package: httpd
+apache_service: httpd
+apache_port: 80
+
+# VirtualHost configuration
+apache_server_name: www.aurora.test
+apache_document_root: /var/www/aurora
+apache_vhost_path: /etc/httpd/conf.d/aurora.conf
+
+# Ownership and permissions
+apache_owner: root
+apache_group: apache
+apache_directory_mode: '0750'
+apache_file_mode: '0640'
+
+# SELinux configuration
+apache_selinux_type: httpd_sys_content_t
+
+# Firewall configuration
+apache_firewall_service: http
+apache_firewall_zone: ""
+
+# Application configuration
+apache_environment: lab
+apache_app_version: "1.0.0"
