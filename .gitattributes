@@ -1,0 +1,27 @@
+# Default line endings
+* text=auto eol=lf
+
+# Ansible and configuration files
+*.yml text eol=lf
+*.yaml text eol=lf
+*.j2 text eol=lf
+*.cfg text eol=lf
+*.ini text eol=lf
+
+# Scripts
+*.sh text eol=lf
+*.py text eol=lf
+
+# Terraform
+*.tf text eol=lf
+*.tfvars text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
